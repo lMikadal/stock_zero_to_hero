@@ -110,13 +110,26 @@ figcraft-cli export ui-v1.figcraft --out screens --scale 1
 3. ชื่อแอปที่แสดง: ในภาพใช้ "Zero to Hero · เรียนเทรดจากศูนย์" เป็นข้อความชั่วคราว (Q-7)
 4. สีแท่งขึ้น/ลง: ในภาพใช้เขียวขึ้นแดงลง
 
-## แอป FigCraft เปิดเป็นจอดำ (2026-12-18, ยังไม่ได้แก้)
+## แอป FigCraft เปิดเป็นจอดำ (แก้แล้ว 2026-12-18)
 
-เจ้าของเปิดแอป FigCraft 0.21.0 แล้วหน้าต่างเป็นสีดำทั้งหมด เครื่องเป็น Hyprland บน Wayland มีการ์ดจอสองตัว (Intel UHD และ NVIDIA RTX 3050) แอปวาดหน้าจอผ่าน wgpu สาเหตุยังไม่ได้ยืนยัน คำสั่งที่ควรลอง (ยังไม่ได้ทดสอบ):
+**อาการ:** แอป FigCraft 0.21.0 เปิดแล้วหน้าต่างเป็นสีดำ บนเครื่อง Hyprland (Wayland) ที่มีการ์ดจอ Intel UHD และ NVIDIA RTX 3050
 
-```bash
-WGPU_BACKEND=gl figcraft design/ui-v2/ui-v2.figcraft
-WGPU_POWER_PREF=low figcraft design/ui-v2/ui-v2.figcraft
-```
+**สิ่งที่พบจากการทดลอง** (เปิดแอปด้วยการตั้งค่าแต่ละแบบ แล้วจับภาพเฉพาะหน้าต่าง):
 
-`figcraft-cli` (ไม่มีหน้าต่าง) ทำงานปกติ การสร้างไฟล์และ export ภาพจึงไม่ได้รับผลกระทบ
+| การตั้งค่า | ผล |
+|---|---|
+| ค่าเริ่มต้น (แอปเลือก Vulkan บน Intel) | ดำ |
+| `WGPU_BACKEND=vulkan WGPU_POWER_PREF=low` | ดำ |
+| `WGPU_BACKEND=gl` | เปิดไม่ขึ้น ("gl not compatible with provided surface") |
+| เอาตัวแปร PRIME ของ NVIDIA ออก | ดำ |
+| บังคับ X11 (เอา `WAYLAND_DISPLAY` ออก) | เปิดไม่ขึ้น (Surface::configure ล้มเหลว) |
+| `WGPU_ADAPTER_NAME=NVIDIA` | ดำ |
+| **`WGPU_POWER_PREF=high`** (แอปวาดด้วย NVIDIA) | **แสดงผลปกติ** |
+
+**วิธีแก้ที่ใช้:** ให้แอปวาดด้วยการ์ดจอ NVIDIA เสมอ ผ่านไฟล์ระดับผู้ใช้สองไฟล์ (ไม่ได้แก้ไฟล์ของระบบ):
+- `~/.local/bin/figcraft`: ตัวครอบที่ตั้ง `WGPU_POWER_PREF=high` แล้วเรียก `/usr/bin/figcraft` (ใช้เมื่อพิมพ์ `figcraft` ในเทอร์มินัล)
+- `~/.local/share/applications/ai.storyteller.figcraft.desktop`: รายการในตัวเปิดแอปที่ตั้งค่าเดียวกัน
+
+ยกเลิกได้ด้วยการลบสองไฟล์นี้ `figcraft-cli` ไม่เกี่ยวข้องและทำงานปกติมาตลอด
+
+**ยังไม่รู้สาเหตุที่แท้จริง** ว่าทำไมการวาดด้วย Intel จึงดำ ข้อสังเกต: วันเดียวกันเวลา 21:19 เครื่องอัปเดต FigCraft (0.20 เป็น 0.21), Hyprland, ไดรเวอร์ NVIDIA และ kernel (7.3.8 เป็น 7.3.9) โดยยังไม่ได้รีบูต จึงยังแยกไม่ได้ว่าเป็นปัญหาของ FigCraft รุ่นใหม่หรือของสถานะที่ยังไม่รีบูต ถ้ารีบูตแล้วค่าเริ่มต้นกลับมาใช้ได้ ก็ลบสองไฟล์ข้างบนได้
